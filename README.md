@@ -9,6 +9,7 @@ Aktueller Stand: Klasse 5, 17 Themen in 6 Units.
 3. **Üben** – je drei Aufgaben in den Stufen leicht, mittel und schwer
 
 Die Farbe des Himmels zeigt die Zeit: Türkis = Gegenwart, Rot = Vergangenheit. Grau heißt: passt nicht.
+Im Zug ist jedes Satzglied ein Waggon. Gelb = Wer?, Rosa = Verb (alle Teile), Weiß = Was?, Blau = Wo?, Grün = Wann?, Orange = Endung oder Fragewort.
 
 ## Datenschutz
 Die App speichert nichts (keine Cookies, kein Browser-Speicher) und lädt nichts von fremden Servern.
@@ -25,5 +26,6 @@ Jedes Thema hat eine eigene Adresse, z. B. `…/#k5-g8`. Sie eignet sich für QR
 Alle Sätze und Aufgaben für Klasse 5 stehen in `js/klasse5.js`. Die Schreibweise ist oben in der Datei erklärt.
 
 ## Dateien
+- `js/pruefen.js` Auswertung (richtig, Schreibfehler, fast richtig, falsch)
 - `js/app.js` Bedienung · `js/world.js` 3D-Welt · `js/klasse5.js` Inhalte · `css/app.css` Gestaltung
 - `vendor/` three.js (MIT) und Schrift Lexend (OFL), Lizenzen liegen bei

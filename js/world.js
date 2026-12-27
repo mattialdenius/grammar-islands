@@ -45,18 +45,21 @@ const act=new THREE.Group();sc.add(act);
 let labels=[],S=null,t0=0,run=false,key='',last=null;
 const label=(txt,c,x,y,z,o={})=>{const e=document.createElement('span');e.textContent=txt;e.className=c;box.append(e);const l={e,p:new THREE.Vector3(x,y,z),dy:-50,on:0,...o};labels.push(l);return l};
 const cl=v=>Math.min(1,Math.max(0,v)),ease=v=>{v=cl(v);return v*v*(3-2*v)},back=v=>{v=cl(v)-1;return 1+2.2*v*v*v+1.2*v*v};
-const ROLE={s:M.sun,v:M.pink,h:M.aqua,n:M.aqua,o:M.white,p:M.glass,t:M.lime,q:M.orange,x:M.cream,e:M.cream};
+const ROLE={s:M.sun,v:M.pink,h:M.pink,n:M.pink,o:M.white,p:M.glass,t:M.lime,q:M.orange,x:M.cream,e:M.cream};
 
-// ---- Wortzug: Wörter sind Wagen. Gleiche Wagen fahren sichtbar an ihren neuen Platz. ----
+// ---- Wortzug: Jedes Satzglied ist ein Waggon. Mehrere Wörter eines Satzglieds sitzen auf demselben Fahrgestell. ----
+// Alle Teile des Prädikats (don't + play) sind rosa. In Fragen steht es geteilt, bleibt aber an der Farbe erkennbar.
 function train(s){
- const tk=s.t,W=tk.map(k=>k.j||k.r==='e'?Math.max(.4,k.w.length*.2+.2):Math.max(.66,k.w.length*.215+.34));let x=0;const X=tk.map((k,i)=>{if(i)x+=k.j?.02:.13;const c=x+W[i]/2;x+=W[i];return c}),len=Math.max(x,3);
+ const tk=s.t,B=[],PR=/[hvn]/;tk.forEach((k,i)=>{B[i]=(k.j||k.g)&&i?B[i-1]:k.r});
+ const same=i=>i>0&&!tk[i].solo&&!!(tk[i].j||tk[i].g||PR.test(tk[i].r)&&PR.test(B[i-1]));
+ const W=tk.map(k=>k.j||k.r==='e'?Math.max(.4,k.w.length*.2+.2):Math.max(.66,k.w.length*.215+.34));let x=0;const X=tk.map((k,i)=>{if(i)x+=same(i)?0:.24;const c=x+W[i]/2;x+=W[i];return c}),len=Math.max(x,3);
  const off=x/2,old=last&&last.kind==='train'?last.pos:{},pos={},col=s.bad?'bad':s.mood==='past'?'past':'now';
  island(act,0,1.05,col,(len/2+.75)/1.05,false);for(const z of[-.24,.24])add(act,RB(1,.05,.06,.02),M.steel,0,.02,z).scale.x=len+.7;
  // Nur Wagen, die ihre Reihenfolge ändern, heben ab. Der Rest rückt auf der Schiene nach.
  const sh=tk.filter(k=>old[k.id]!=null),W8=k=>k.j?.5:k.r==='h'||k.r==='t'?.9:1,best=[];sh.forEach((k,i)=>{let b=[W8(k),[k.id]];for(let j=0;j<i;j++)if(old[sh[j].id]<old[k.id]&&best[j][0]+W8(k)>b[0])b=[best[j][0]+W8(k),[...best[j][1],k.id]];best.push(b)});
  const stay=new Set(best.reduce((a,b)=>b[0]>a[0]?b:a,[0,[]])[1]);
- const cars=tk.map((k,i)=>{const g=new THREE.Group(),w=Math.round(W[i]*50)/50,m=k.bad?M.steel:k.j?M.orange:ROLE[k.r]||M.white,to=X[i]-off,from=old[k.id];act.add(g);
-  add(g,RB(w,.6,.62,.09),m,0,.46,0);const wx=w>.8?[-w/2+.2,w/2-.2]:[0];for(const a of wx)for(const z of[-.24,.24]){const q=add(g,cyl(.11,.11,.07),M.ink,a,.12,z);q.rotation.x=Math.PI/2}
+ const cars=tk.map((k,i)=>{const g=new THREE.Group(),w=Math.round(W[i]*50)/50,m=k.bad?M.steel:k.j?M.orange:ROLE[B[i]]||M.white,to=X[i]-off,from=old[k.id];act.add(g);
+  add(g,RB(w,.6,.62,.09),m,0,.46,0);add(g,RB(w,.1,.5,.02),M.ink,0,.14,0);const a0=same(i),z0=i+1<tk.length&&same(i+1),wx=a0&&z0?[]:!a0&&!z0?(w>.8?[-w/2+.2,w/2-.2]:[0]):a0?[w/2-.2]:[-w/2+.2];for(const a of wx)for(const z of[-.24,.24]){const q=add(g,cyl(.11,.11,.07),M.ink,a,.12,z);q.rotation.x=Math.PI/2}
   pos[k.id]=to;const l=label(k.w,'wag',0,.46,.33,{fit:.36}),c=s.cap&&s.cap[k.r]?label(s.cap[k.r],'yr',0,-.12,1.05,{on:.5}):null;return{g,to,from,l,c,k,i,moved:from!=null&&!stay.has(k.id)}});
  let nn=0;for(const c of cars)if(c.from==null)c.d=.5*(Object.keys(old).length?1:0)+.09*nn++;
  const gone=last&&last.kind==='train'?last.cars.filter(c=>pos[c.k.id]==null).map(c=>{act.add(c.g);return c.g}):[];

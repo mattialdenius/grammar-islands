@@ -2,30 +2,32 @@
 {
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const K=GI.classes[0],ALL=K.units.flatMap(u=>u.topics.map(t=>Object.assign(t,{unit:u.n})));
-let lang='de',topic=null,tab=0,step=0,slot=0,pick=[],lv=0,nr=0,ans=null,typed='',tiles=[],put=[],checked=false,done=new Set();
+let lang='de',topic=null,tab=0,step=0,slot=0,pick=[],lv=0,nr=0,ans=null,typed='',tiles=[],put=[],checked=false,tries=0,done=new Set();
 const L=p=>Array.isArray(p)?p[lang==='de'?0:1]:p,D=(de,en)=>lang==='de'?de:en;
 const LV=['easy','mid','hard'];
 
 // ---- Wortzug lesen ----
 function parse(str){const n={};return str.split(' ').map(x=>{const bad=x.endsWith('!')&&x!=='e:!';if(bad)x=x.slice(0,-1);let id;const h=x.indexOf('#');if(h>0){id=x.slice(h+1);x=x.slice(0,h)}
- const j=x[0]==='+',w=(j?x.slice(1):x.slice(2)).replace(/_/g,' '),r=j?'j':x[0];id=id||(r==='e'?'end':w.toLowerCase());if(n[id])id+='~'+(++n[id]);else n[id]=1;return{w,r,j,bad,id}})}
+ const j=x[0]==='+',g=x[0]==='&',w=(j?x.slice(1):x.slice(2)).replace(/_/g,' '),r=j?'j':x[0];id=id||(r==='e'?'end':w.toLowerCase());if(n[id])id+='~'+(++n[id]);else n[id]=1;return{w,r,j,g,bad,id}})}
 const text=t=>t.map((k,i)=>(i&&!k.j&&k.r!=='e'?' ':'')+k.w).join('');
 function show(c,opt={}){const s={...c,...opt};s.mood=s.mood||topic?.mood||'now';
  if(s.k==='train'){if(typeof s.t==='string')s.t=parse(s.t);if(c.cap)s.cap=Object.fromEntries(Object.entries(c.cap).map(([k,v])=>[k,L(v)]))}
  for(const k of['tag','when','now'])if(s[k])s[k]=L(s[k]);if(s.days)s.days=s.days.map(L);
  $('#stage').setAttribute('aria-label',s.k==='train'?text(s.t):[s.tag,s.when,...(s.g||[]).map(x=>x.l)].filter(Boolean).join(', ')||'3D');World.show(s)}
 
-const ICON={ok:'<path d="M11 20l6 6 11-13"/>',no:'<path d="M13 13l12 12M25 13L13 25"/>',i:'<path d="M19 18v9M19 11.5v.5"/>'};
-const say=(h,p,c='i')=>`<div class="say" aria-live="polite"><svg viewBox="0 0 38 38" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[c]}</svg><div><b>${h}</b><p>${p}</p></div></div>`;
+const ICON={ok:'<path d="M11 20l6 6 11-13"/>',no:'<path d="M13 13l12 12M25 13L13 25"/>',half:'<path d="M19 9v12M19 28.5v.5"/>',i:'<path d="M19 18v9M19 11.5v.5"/>'};
+const say=(h,p,c='i')=>`<div class="say ${c}" aria-live="polite"><svg viewBox="0 0 38 38" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[c]}</svg><div><b>${h}</b><p>${p}</p></div></div>`;
 const btn=(cls,a,v,html,x='')=>`<button class="${cls}" data-a="${a}" data-v="${v}" ${x}>${html}</button>`;
+// *Wort* = englisches Wort im deutschen Text
+const rich=s=>esc(s).replace(/\*(.+?)\*/g,'<em lang="en">$1</em>');
 const mark=s=>esc(s).replace(/\*(.+?)\*/g,'<span class="v">$1</span>');
 
 // ---- Ansehen: Tempo bestimmen die SuS selbst, am Ende steht der Merksatz fürs Heft ----
 function watch(){const n=topic.watch.length,s=topic.watch[step];
  const nav=`<div class="row">${step?btn('chip','step',step-1,D('Zurück','Back')):''}${s?btn('chip','again','',D('Noch einmal zeigen','Show again')):''}${step<n?btn('go','step',step+1,step<n-1?D('Weiter','Next'):D('Zum Merksatz','Go to the rule')):btn('go','tab',1,D('Jetzt selbst testen','Now try it'))}</div>`;
  const dots=`<div class="dots" role="img" aria-label="${step+1} / ${n+1}">${Array.from({length:n+1},(_,i)=>`<i class="${i<=step?'on':''}"></i>`).join('')}</div>`;
- if(!s)return dots+`<div class="rule"><h2>${D('Merke dir das und schreibe es in dein Heft:','Remember this and write it in your exercise book:')}</h2><ul>${topic.rule[lang==='de'?0:1].map(x=>`<li>${esc(x)}</li>`).join('')}</ul><div>${topic.rule[2].map(x=>`<p class="ex">${esc(x)}</p>`).join('')}</div></div>`+nav;
- return dots+(s.s?`<p class="sent">${mark(s.s)}</p>`:'')+say(esc(L(s.h)),esc(L(s.p)))+nav}
+ if(!s)return dots+`<div class="rule"><h2>${D('Merke dir das und schreibe es in dein Heft:','Remember this and write it in your exercise book:')}</h2><ul>${topic.rule[lang==='de'?0:1].map(x=>`<li>${rich(x)}</li>`).join('')}</ul><div>${topic.rule[2].map(x=>`<p class="ex">${esc(x)}</p>`).join('')}</div></div>`+nav;
+ return dots+(s.s?`<p class="sent">${mark(s.s)}</p>`:'')+say(rich(L(s.h)),rich(L(s.p)))+nav}
 const sceneWatch=(o)=>show((topic.watch[step]||topic.watch[topic.watch.length-1]).c,step>=topic.watch.length?{still:true}:o);
 
 // ---- Testen: Wörter tauschen und sehen, was passiert ----
@@ -36,52 +38,68 @@ function tryIt(){const r=res();
  const pill=(i,t,glue)=>btn((isKind(i)?'kind':'')+(glue?' glue':''),'slot',i,esc(t),`aria-pressed="${slot===i}"`);
  let html='',prev='';topic.slots.forEach((_,i)=>{if(isKind(i))html+=pill(i,L(topic.slots[i][pick[i]]))});
  const kinds=html;html='';r.p.split(/(\{[^}]+\})/).forEach(x=>{const m=/^\{(\d)(?:\|(.*))?\}$/.exec(x);if(m){html+=pill(+m[1],m[2]??val(+m[1]),/\}$/.test(prev))}else if(x.trim())html+=`<span>${esc(x.trim())}</span>`;prev=x});
- const opts=topic.slots[slot].map((o,i)=>btn('chip','opt',i,o==='–'?D('ohne','nothing'):esc(L(o)),`aria-pressed="${pick[slot]===i}"`)).join('');
- return (kinds?`<div class="sent words">${kinds}</div>`:'')+`<div class="sent words">${html}</div><p>${D('Tippe auf ein Feld und wähle etwas anderes aus.','Tap a box and choose something new.')}</p><div class="row">${opts}</div>`+say(r.ok?D('Das passt.','That fits.'):D('Das passt noch nicht.','That doesn’t fit yet.'),esc(L(r.m)),r.ok?'ok':'no')}
+ const opts=topic.slots[slot].map((o,i)=>btn('chip','opt',i,o==='–'?D('ohne','nothing'):rich(L(o)),`aria-pressed="${pick[slot]===i}"`)).join('');
+ return (kinds?`<div class="sent words">${kinds}</div>`:'')+`<div class="sent words">${html}</div><p>${D('Tippe auf ein Feld und wähle etwas anderes aus.','Tap a box and choose something new.')}</p><div class="row">${opts}</div>`+say(r.ok?D('Das passt.','That fits.'):r.part?HALF():D('Das passt noch nicht.','That doesn’t fit yet.'),rich(L(r.m)),r.ok?'ok':r.part?'half':'no')}
 
 // ---- Üben: drei Stufen, Was/Wie getrennt, sofortige Rückmeldung ----
 const task=()=>topic[LV[lv]][nr];
-const norm=s=>s.toLowerCase().replace(/[’`´‘']/g,"'").replace(/[.!?,]/g,'').replace(/\s+/g,' ').trim();
-function load(){ans=null;typed='';checked=false;put=[];tiles=[];const q=task();if(q.w){const t=parse(q.w).filter(k=>k.r!=='e');tiles=t.map((k,i)=>({...k,id:'k'+i}));if(q.d)tiles.push({w:q.d,r:'x',id:'kd'});
+const {check,norm}=PRUEFEN,HALF=()=>D('Fast richtig!','Nearly right!');
+// Übungssatz: „Vortext || Wortzug mit § als Lücke || Nachtext“
+const cut=q=>{const a=q.q.split('||').map(x=>x.trim()),i=a.findIndex(x=>x.includes('§'));return{pre:a.slice(0,i).join(' '),t:a[i],post:a.slice(i+1).join(' ')}};
+const fill=(q,w,bad)=>parse(cut(q).t).map(k=>k.w==='§'?{...k,w:w||'?',id:'gap',bad}:k);
+function load(){tries=0;ans=null;typed='';checked=false;put=[];tiles=[];const q=task();if(q.w){const t=parse(q.w).filter(k=>k.r!=='e');tiles=t.map((k,i)=>({...k,id:'k'+i}));if(q.d)tiles.push({w:q.d,r:'x',id:'kd'});
  // feste Mischung, nie die Lösung
  const n=tiles.length,o=tiles.slice();tiles=o.map((_,i)=>o[(i*(n%2?2:3)+1+nr)%n]);if(new Set(tiles).size<n)tiles=o.slice().reverse()}}
-function verdict(){const q=task();if(q.o)return ans==null?null:ans===q.i;if(!checked)return null;
- if(q.w){const s=norm(put.map(i=>tiles[i].w).join(' ')),k=norm(parse(q.w).filter(k=>k.r!=='e').map(k=>k.w).join(' '));return s===k||(q.alt||[]).some(a=>norm(a)===s)}
- return q.a.some(a=>norm(a)===norm(typed))}
-const solved=q=>q.o?q.q.replace('___',q.o[q.i]):q.w?text(parse(q.w)):q.q.replace('___',q.a[0]).replace(/ \([^)]*\)$/,'').replace(/ ’/g,'’');
-function sentTokens(s,q){ // Lösungssatz als Wortzug: Lücke hervorgehoben, Rest in Blöcken
- const gap=q.o?q.o[q.i]:q.a[0],[a,b]=q.q.replace(/ \([^)]*\)$/,'').split('___'),pre=a.split(/[.!?] /).pop().trim(),m=/^(.*?)([.!?])(?=\s|$)/.exec(b)||[0,b,'.'],out=[];
- if(!a.trim()&&!b.trim()){const e=gap.slice(-1);return gap.slice(0,-1).split(/ (?=on|in|to|pizza|football)/).map((w,i)=>({w,r:i?'x':'v',id:'a'+i})).concat({w:e,r:'e',id:'end'})}
- if(pre)out.push({w:pre,r:'x',id:'a'});out.push({w:gap,r:'v',id:'g'});if(m[1].trim())out.push({w:m[1].trim(),r:'x',id:'b'});out.push({w:m[2],r:'e',id:'end'});return out}
+// null = noch keine Antwort, sonst {r:'ok'|'typo'|'part'|'no', why, best}
+function verdict(){const q=task();if(q.o){if(ans==null)return null;if(ans===q.i)return{r:'ok',best:q.o[q.i]};if(q.full)return{r:'no'};const v=check(q.o[ans],[q.o[q.i]],q.b,topic.form);return v.r==='part'?v:{r:'no'}}
+ if(!checked)return null;
+ if(q.w){const s=norm(put.map(i=>tiles[i].w).join(' ')),k=norm(parse(q.w).filter(k=>k.r!=='e').map(k=>k.w).join(' '));return{r:s===k||(q.alt||[]).some(a=>norm(a)===s)?'ok':'no'}}
+ const post=cut(q).post,base=/^\((?:not )?([a-z ]+)\)$/.exec(post)?.[1]||'';return check(typed,q.a,topic.form==='poss'||/[A-Z]/.test(post)?post.replace(/[()]/g,''):base,topic.form)}
+const good=v=>v&&(v.r==='ok'||v.r==='typo');
+const solved=(q,v)=>{if(q.full)return text(parse(q.o[q.i]));if(q.w)return text(orderTokens(q));const c=cut(q);return[c.pre,text(fill(q,v?.best||(q.o?q.o[q.i]:q.a[0]))).replace(/ ’/g,'’')].filter(Boolean).join(' ')};
+// Fertiger Satz: Die Wörter kuppeln sich zu Waggons je Satzglied (auch bei der zweiten richtigen Reihenfolge).
+function orderTokens(q){const t=parse(q.w),e=t.pop();let k=t.map((x,i)=>({...x,id:'k'+i}));if(put.length===k.length&&checked){const o=put.map(i=>tiles[i]);k=o.map((x,i)=>({...k.find(y=>y.id===x.id),w:i?x.w.replace(/^(On|In|Every) /,m=>m.toLowerCase()):x.w[0].toUpperCase()+x.w.slice(1)}));k=k.map((x,i)=>i&&/^(My|We) ?/.test(x.w)&&k[0].r==='t'?{...x,w:x.w.replace(/^M/,'m').replace(/^W/,'w')}:x)}return[...k,e]}
+function why(v,q){const e=`*${v.best}*`,E=v.best;const m={
+ irr:[`Du hast erkannt, dass es vorbei ist. Aber *${v.base}* ist unregelmäßig. Hier hängst du kein *ed* an.`,`You know that it is finished. But ${v.base} is irregular. Don’t add ed here.`],
+ aux:[`*${v.aux}* ist richtig. Danach steht das Verb in der Grundform.`,`${v.aux} is right. After it, use the basic form of the verb.`],
+ plural:['Du hast erkannt, dass es mehrere sind. Nur die Endung stimmt noch nicht.','You know that it is more than one. Only the ending is not right yet.'],
+ third:['Du hast an das *s* gedacht. Nur die Endung stimmt noch nicht ganz.','You remembered the s. Only the ending is not right yet.'],
+ apo:topic.form==='poss'?['Du hast an das *s* gedacht. Es fehlt nur der Apostroph davor.','You remembered the s. Only the apostrophe is missing.']:['Deine Idee stimmt. Es fehlt nur der Apostroph.','Your idea is right. Only the apostrophe is missing.'],
+ dbl:['Deine Idee stimmt. Achte auf den doppelten Buchstaben.','Your idea is right. Look at the double letter.'],
+ sp:['Deine Idee stimmt. Es ist nur ein kleiner Schreibfehler.','Your idea is right. It is only a small spelling mistake.']}[v.why];
+ return L(v.r==='typo'?[`${m[0]} Richtig geschrieben: ${e}.`,`${m[1]} The right spelling: ${E}.`]:m)}
+// Beim Schreiben: Nach dem zweiten Versuch steht die Lösung da, damit niemand festhängt.
+const help=q=>q.a&&tries>1?' '+D(`Die Lösung ist *${q.a[0]}*. Schreibe sie jetzt selbst.`,`The answer is ${q.a[0]}. Now write it.`):'';
 function scenePrac(){const q=task(),v=verdict();
- if(q.w){const e=parse(q.w).pop();const t=put.map((i,n)=>({...tiles[i],bad:false}));return show({k:'train',t:t.concat(v?[e]:[]),bad:v===false})}
- if(v)return show(q.c||{k:'train',t:sentTokens(solved(q),q)});
- if(v===false)return show({k:'train',t:sentTokens('',{...q,o:null,a:[q.o?q.o[ans]:typed.trim()||'?']}).map(k=>k.id==='g'?{...k,bad:true}:k),bad:true});
- show({k:'train',t:q.q==='___'?[]:sentTokens('',{...q,o:null,a:['?']})})}
-function practise(){const q=task(),v=verdict(),set=topic[LV[lv]],last=nr===set.length-1;let what,how,body='';
+ if(q.w)return show({k:'train',t:good(v)?orderTokens(q):put.map(i=>({...tiles[i],r:'x',solo:true})),bad:v?.r==='no'});
+ if(q.full)return show({k:'train',t:ans==null?[]:parse(q.o[ans]),bad:v?.r==='no'});
+ if(good(v))return show(q.c||{k:'train',t:fill(q,v.best)});
+ // „Fast richtig“: Der Himmel behält seine Farbe, nur der eine Waggon steht schief.
+ show({k:'train',t:v?fill(q,q.o?q.o[ans]:typed.trim(),true):fill(q,'?'),bad:v?.r==='no'})}
+function practise(){const q=task(),V=verdict(),v=V?good(V):null,set=topic[LV[lv]],last=nr===set.length-1;let what,how,body='';
  if(q.w){what=D('Baue den richtigen Satz.','Make the right sentence.');how=(q.d?D('Tippe die Wörter in der richtigen Reihenfolge an. Ein Wort bleibt übrig.','Tap the words in the right order. You don’t need one word.'):D('Tippe die Wörter in der richtigen Reihenfolge an.','Tap the words in the right order.'));
   body=`<div class="slot">${put.map((i,n)=>btn('big','unput',n,esc(tiles[i].w),v?'disabled style="opacity:1"':'')).join('')||'&nbsp;'}</div>`+(v?'':`<div class="row">${tiles.map((t,i)=>btn('big'+(put.includes(i)?' used':''),'put',i,esc(t.w),put.includes(i)?'disabled':'')).join('')}</div>`)}
- else{const g=v!=null&&(q.o||v)?(q.o?q.o[ans]:typed.trim()):'____',s=esc(q.q).replace('___',`<span class="v">${esc(g)}</span>`);
-  if(q.o){what=q.q==='___'?D('Finde den richtigen Satz.','Find the right sentence.'):D('Wähle das passende Wort.','Choose the right word.');how=D('Lies den ganzen Satz. Tippe dann auf eine Antwort.','Read the sentence. Then tap an answer.');
-   body=(q.q==='___'?'':`<p class="sent">${s}</p>`)+`<div class="row">${q.o.map((o,i)=>btn('big','ans',i,o==='–'?D('ohne','nothing'):esc(o),`aria-pressed="${ans===i}" ${v?'disabled':''}`)).join('')}</div>`}
-  else{what=D('Ergänze den Satz.','Complete the sentence.');how=q.cue?D('Der Hinweis hilft dir: ','This helps you: ')+`<b>${L(q.cue)}</b>`:D('Schreibe das Wort aus der Klammer in der richtigen Form.','Write the word in brackets in the right form.');
-   if(/ \/ /.test(q.q))how=D('Schreibe das passende Wort aus der Klammer.','Write the right word from the brackets.');
+ else{const g=v?V.best:q.o&&ans!=null?q.o[ans]:'____',c=q.full?null:cut(q),s=q.full?'':[esc(c.pre),esc(text(fill(q,'§'))).replace('§',`<span class="v">${esc(g)}</span>`),esc(c.post)].filter(Boolean).join(' ');
+  if(q.o){what=q.full?D('Finde den richtigen Satz.','Find the right sentence.'):D('Wähle das passende Wort.','Choose the right word.');how=D('Lies den ganzen Satz. Tippe dann auf eine Antwort.','Read the sentence. Then tap an answer.');
+   body=(q.full?'':`<p class="sent">${s}</p>`)+`<div class="row">${q.o.map((o,i)=>btn('big','ans',i,q.full?esc(text(parse(o))):o==='–'?D('ohne','nothing'):esc(o),`aria-pressed="${ans===i}" ${v?'disabled':''}`)).join('')}</div>`}
+  else{what=D('Ergänze den Satz.','Complete the sentence.');how=q.cue?D('Der Hinweis hilft dir: ','This helps you: ')+`<b>${rich(L(q.cue))}</b>`:D('Schreibe das Wort aus der Klammer in der richtigen Form.','Write the word in brackets in the right form.');
+   if(/ \/ /.test(c.post))how=D('Schreibe das passende Wort aus der Klammer.','Write the right word from the brackets.');
    body=`<p class="sent">${s}</p>${v?'':`<form class="row"><input id="in" value="${esc(typed)}" aria-label="${D('Deine Antwort','Your answer')}" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false">${btn('go','check','',D('Prüfen','Check'))}</form>`}`}}
- const fb=v==null?'':v?say(D('Richtig!','Right!'),esc(solved(q)),'ok'):say(D('Noch nicht. Versuch es noch einmal.','Not yet. Try again.'),esc(L(q.tip||topic.tip)),'no');
+ const fb=v==null?'':V.r==='ok'?say(D('Richtig!','Right!'),esc(solved(q,V)),'ok'):V.r==='typo'?say(HALF(),rich(why(V,q)),'half'):V.r==='part'?say(HALF(),rich(why(V,q)+help(q)),'half'):say(D('Noch nicht. Versuch es noch einmal.','Not yet. Try again.'),rich(L(q.tip||topic.tip)+help(q)),'no');
  const act=v?(last?(lv<2?btn('go','lv',lv+1,D('Nächste Stufe','Next level')):btn('go','menu','',D('Fertig – neues Thema wählen','Finished – choose a new topic'))):btn('go','next','',D('Nächste Aufgabe','Next task'))):q.w&&put.length?btn('go','check','',D('Prüfen','Check')):'';
  return `<div class="top lvl"><div class="row">${[D('Leicht','Easy'),D('Mittel','Medium'),D('Schwer','Hard')].map((x,i)=>btn('chip','lv',i,x,`aria-pressed="${lv===i}"`)).join('')}</div><div class="dots" role="img" aria-label="${D('Aufgabe','Task')} ${nr+1} / ${set.length}">${set.map((_,i)=>`<i class="${i<nr||i===nr&&v?'on':i===nr?'cur':''}"></i>`).join('')}</div></div>
  <div class="do"><p><b>${D('Was:','What:')}</b> ${what}</p><p><b>${D('Wie:','How:')}</b> ${how}</p></div>${body}${fb}${act}`}
 
 // ---- Übersicht ----
 const CHECK='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="OK"><path d="M4 11l4 4 8-10"/></svg>';
-const menu=()=>K.units.map(u=>`<section class="unit"><h2>Unit ${u.n}</h2>${u.topics.map(t=>btn(t.mood||'','open',t.id,`<span>${esc(L(t.t))}</span>${done.has(t.id)?CHECK:''}`)).join('')}</section>`).join('');
+const menu=()=>K.units.map(u=>`<section class="unit"><h2>Unit ${u.n}</h2>${u.topics.map(t=>btn(t.mood||'','open',t.id,`<span>${rich(L(t.t))}</span>${done.has(t.id)?CHECK:''}`)).join('')}</section>`).join('');
 
 const VIEW=[watch,tryIt,practise];
 function render(){const f=document.activeElement?.dataset;document.documentElement.lang=lang;document.body.className=(topic?'':'menu')+(document.body.classList.contains('kb')?' kb':'');
  const lg=`<div class="cap lang" role="group" aria-label="Sprache / Language">${['de','en'].map(l=>btn('','lang',l,l.toUpperCase(),`aria-pressed="${lang===l}" aria-label="${l==='de'?'Deutsch':'English'}"`)).join('')}</div>`;
  $('#head').className=topic?'t':'';
- $('#head').innerHTML=topic?`<div class="cap">${btn('','menu','',D('Themen','Topics'))}</div><h1>${esc(L(topic.t))}</h1><nav class="cap tabs" role="tablist">${[D('Ansehen','Watch'),D('Testen','Try it'),D('Üben','Practise')].map((x,i)=>btn('','tab',i,x,`role="tab" aria-selected="${tab===i}"`)).join('')}</nav>${lg}`
-  :`<h1>Grammar Islands · ${L(K.name)}</h1>${lg}`;
+ $('#head').innerHTML=topic?`<div class="cap">${btn('','menu','',D('Themen','Topics'))}</div><h1>${rich(L(topic.t))}</h1><nav class="cap tabs" role="tablist">${[D('Ansehen','Watch'),D('Testen','Try it'),D('Üben','Practise')].map((x,i)=>btn('','tab',i,x,`role="tab" aria-selected="${tab===i}"`)).join('')}</nav>${lg}`
+  :`<img src="icon.png" alt="" width="54" height="54"><h1>Grammar Islands · ${L(K.name)}</h1>${lg}`;
  $('#panel').innerHTML=topic?VIEW[tab]():menu();
  if(f?.a)document.querySelector(`[data-a="${f.a}"][data-v="${f.v}"]`)?.focus({preventScroll:true})}
 function scene(o){if(!topic)World.show({k:'start',mood:'now',still:true});else[()=>sceneWatch(o),()=>show(res().c,o),scenePrac][tab]()}
@@ -92,8 +110,8 @@ const nav=v=>{location.hash='k'+K.id+(v?'-'+v:'');setTimeout(()=>{if((topic?.id|
 const ACT={
  lang(v){lang=v;render();scene({still:true})},open(v){nav(v)},menu(){nav('')},
  tab(v){tab=+v;if(tab===0)step=0;go()},step(v){step=+v;go()},again(){scene()},slot(v){slot=+v;render()},opt(v){pick[slot]=+v;go()},
- lv(v){lv=+v;nr=0;load();go()},next(){nr++;load();go()},ans(v){ans=+v;mark3();go()},put(v){put.push(+v);checked=false;go()},unput(v){put.splice(+v,1);checked=false;go()},check(){typed=$('#in')?$('#in').value:typed;if($('#in')&&!typed.trim())return;checked=true;$('#in')?.blur();mark3();go()}};
-function mark3(){if(verdict()&&lv===2&&nr===topic.hard.length-1)done.add(topic.id)}
+ lv(v){lv=+v;nr=0;load();go()},next(){nr++;load();go()},ans(v){ans=+v;mark3();go()},put(v){put.push(+v);checked=false;go()},unput(v){put.splice(+v,1);checked=false;go()},check(){typed=$('#in')?$('#in').value:typed;if($('#in')&&!typed.trim())return;checked=true;tries++;$('#in')?.blur();mark3();go()}};
+function mark3(){if(good(verdict())&&lv===2&&nr===topic.hard.length-1)done.add(topic.id)}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled){e.preventDefault();ACT[b.dataset.a](b.dataset.v)}});
 document.addEventListener('submit',e=>{e.preventDefault()});
 document.addEventListener('input',e=>{if(e.target.id==='in'){typed=e.target.value;checked=false}});
