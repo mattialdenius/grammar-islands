@@ -43,7 +43,11 @@ function tryIt(){const r=res();
  return (kinds?`<div class="sent words">${kinds}</div>`:'')+`<div class="sent words">${html}</div><p>${D('Tippe auf ein Feld und wähle etwas anderes aus.','Tap a box and choose something new.')}</p><div class="row">${opts}</div>`+say(r.ok?D('Das passt.','That fits.'):r.part?HALF():D('Das passt noch nicht.','That doesn’t fit yet.'),rich(L(r.m)),r.ok?'ok':r.part?'half':'no')}
 
 // ---- Üben: drei Stufen, Was/Wie getrennt, sofortige Rückmeldung ----
-const task=()=>topic[LV[lv]][nr];
+// Fünferrunden aus einem gemischten Stapel: Erst wenn alle Aufgaben dran waren, kommt eine wieder.
+GI.round=5;GI.mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+let set=[],deck={};
+function round(){const pool=topic[LV[lv]],k=K.id+topic.id+lv;let d=deck[k]||[];if(!d.length)d=GI.mix(pool.slice());set=d.slice(0,GI.round);deck[k]=d.slice(GI.round);nr=0}
+const task=()=>set[nr];
 const {check,norm}=PRUEFEN,HALF=()=>D('Fast richtig!','Nearly right!');
 // Übungssatz: „Vortext || Wortzug mit § als Lücke || Nachtext“
 const cut=q=>{const a=q.q.split('||').map(x=>x.trim()),i=a.findIndex(x=>x.includes('§'));return{pre:a.slice(0,i).join(' '),t:a[i],post:a.slice(i+1).join(' ')}};
@@ -52,13 +56,15 @@ function load(){tries=0;ans=null;typed='';checked=false;put=[];tiles=[];const q=
  // feste Mischung, nie die Lösung
  const n=tiles.length,o=tiles.slice();tiles=o.map((_,i)=>o[(i*(n%2?2:3)+1+nr)%n]);if(new Set(tiles).size<n)tiles=o.slice().reverse()}}
 // null = noch keine Antwort, sonst {r:'ok'|'typo'|'part'|'no', why, best}
-function verdict(){const q=task();if(q.o){if(ans==null)return null;if(ans===q.i)return{r:'ok',best:q.o[q.i]};if(q.full)return{r:'no'};const v=check(q.o[ans],[q.o[q.i]],q.b,topic.form);return v.r==='part'?v:{r:'no'}}
+function verdict(){const q=task();if(q.o){if(ans==null)return null;if(ans===q.i)return{r:'ok',best:q.o[q.i]};if(q.full)return{r:'no'};const v=check(q.o[ans],[q.o[q.i]],q.b,topic.form);return v.r==='typo'?{...v,r:'part',why:topic.form||v.why}:v.r==='part'?v:{r:'no'}}
  if(!checked)return null;
- if(q.w){const s=norm(put.map(i=>tiles[i].w).join(' ')),k=norm(parse(q.w).filter(k=>k.r!=='e').map(k=>k.w).join(' '));return{r:s===k||(q.alt||[]).some(a=>norm(a)===s)?'ok':'no'}}
+ if(q.w){const s=norm(put.map(i=>tiles[i].w).join(' ')),k=norm(parse(q.w).filter(k=>k.r!=='e').map(k=>k.w).join(' '));return{r:s===k||alts(q).some(a=>norm(a)===s)?'ok':'no'}}
  const post=cut(q).post,base=/^\((?:not )?([a-z ]+)\)$/.exec(post)?.[1]||'';return check(typed,q.a,topic.form==='poss'||/[A-Z]/.test(post)?post.replace(/[()]/g,''):base,topic.form)}
 const good=v=>v&&(v.r==='ok'||v.r==='typo');
 const solved=(q,v)=>{if(q.full)return text(parse(q.o[q.i]));if(q.w)return text(orderTokens(q));const c=cut(q);return[c.pre,text(fill(q,v?.best||(q.o?q.o[q.i]:q.a[0]))).replace(/ ’/g,'’')].filter(Boolean).join(' ')};
 // Fertiger Satz: Die Wörter kuppeln sich zu Waggons je Satzglied (auch bei der zweiten richtigen Reihenfolge).
+// Die Zeitangabe darf in Aussagesätzen auch vorn stehen.
+function alts(q){const t=parse(q.w),e=t.pop(),l=t[t.length-1];return(q.alt||[]).concat(e.w==='.'&&l.r==='t'?[text([l,...t.slice(0,-1)])]:[])}
 function orderTokens(q){const t=parse(q.w),e=t.pop();let k=t.map((x,i)=>({...x,id:'k'+i}));if(put.length===k.length&&checked){const o=put.map(i=>tiles[i]);k=o.map((x,i)=>({...k.find(y=>y.id===x.id),w:i?x.w.replace(/^(On|In|Every) /,m=>m.toLowerCase()):x.w[0].toUpperCase()+x.w.slice(1)}));k=k.map((x,i)=>i&&/^(My|We) ?/.test(x.w)&&k[0].r==='t'?{...x,w:x.w.replace(/^M/,'m').replace(/^W/,'w')}:x)}return[...k,e]}
 function why(v,q){const e=`*${v.best}*`,E=v.best;const m={
  irr:[`Du hast erkannt, dass es vorbei ist. Aber *${v.base}* ist unregelmäßig. Hier hängst du kein *ed* an.`,`You know that it is finished. But ${v.base} is irregular. Don’t add ed here.`],
@@ -77,7 +83,7 @@ function scenePrac(){const q=task(),v=verdict();
  if(good(v))return show(q.c||{k:'train',t:fill(q,v.best)});
  // „Fast richtig“: Der Himmel behält seine Farbe, nur der eine Waggon steht schief.
  show({k:'train',t:v?fill(q,q.o?q.o[ans]:typed.trim(),true):fill(q,'?'),bad:v?.r==='no'})}
-function practise(){const q=task(),V=verdict(),v=V?good(V):null,set=topic[LV[lv]],last=nr===set.length-1;let what,how,body='';
+function practise(){const q=task(),V=verdict(),v=V?good(V):null,last=nr===set.length-1;let what,how,body='';
  if(q.w){what=D('Baue den richtigen Satz.','Make the right sentence.');how=(q.d?D('Tippe die Wörter in der richtigen Reihenfolge an. Ein Wort bleibt übrig.','Tap the words in the right order. You don’t need one word.'):D('Tippe die Wörter in der richtigen Reihenfolge an.','Tap the words in the right order.'));
   body=`<div class="slot">${put.map((i,n)=>btn('big','unput',n,esc(tiles[i].w),v?'disabled style="opacity:1"':'')).join('')||'&nbsp;'}</div>`+(v?'':`<div class="row">${tiles.map((t,i)=>btn('big'+(put.includes(i)?' used':''),'put',i,esc(t.w),put.includes(i)?'disabled':'')).join('')}</div>`)}
  else{const g=v?V.best:q.o&&ans!=null?q.o[ans]:'____',c=q.full?null:cut(q),s=q.full?'':[esc(c.pre),esc(text(fill(q,'§'))).replace('§',`<span class="v">${esc(g)}</span>`),esc(c.post)].filter(Boolean).join(' ');
@@ -87,9 +93,9 @@ function practise(){const q=task(),V=verdict(),v=V?good(V):null,set=topic[LV[lv]
    if(/ \/ /.test(c.post))how=D('Schreibe das passende Wort aus der Klammer.','Write the right word from the brackets.');
    body=`<p class="sent">${s}</p>${v?'':`<form class="row"><input id="in" value="${esc(typed)}" aria-label="${D('Deine Antwort','Your answer')}" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false">${btn('go','check','',D('Prüfen','Check'))}</form>`}`}}
  const fb=v==null?'':V.r==='ok'?say(D('Richtig!','Right!'),esc(solved(q,V)),'ok'):V.r==='typo'?say(HALF(),rich(why(V,q)),'half'):V.r==='part'?say(HALF(),rich(why(V,q)+help(q)),'half'):say(D('Noch nicht. Versuch es noch einmal.','Not yet. Try again.'),rich(L(q.tip||topic.tip)+help(q)),'no');
- const act=v?(last?(lv<2?btn('go','lv',lv+1,D('Nächste Stufe','Next level')):btn('go','menu','',D('Fertig – neues Thema wählen','Finished – choose a new topic'))):btn('go','next','',D('Nächste Aufgabe','Next task'))):q.w&&put.length?btn('go','check','',D('Prüfen','Check')):'';
+ const act=v?(last?btn('chip','more','',D('Weitere Aufgaben','More tasks'))+(lv<2?btn('go','lv',lv+1,D('Nächste Stufe','Next level')):btn('go','menu','',D('Fertig – neues Thema wählen','Finished – choose a new topic'))):btn('go','next','',D('Nächste Aufgabe','Next task'))):q.w&&put.length?btn('go','check','',D('Prüfen','Check')):'';
  return `<div class="top lvl"><div class="row">${[D('Leicht','Easy'),D('Mittel','Medium'),D('Schwer','Hard')].map((x,i)=>btn('chip','lv',i,x,`aria-pressed="${lv===i}"`)).join('')}</div><div class="dots" role="img" aria-label="${D('Aufgabe','Task')} ${nr+1} / ${set.length}">${set.map((_,i)=>`<i class="${i<nr||i===nr&&v?'on':i===nr?'cur':''}"></i>`).join('')}</div></div>
- <div class="do"><p><b>${D('Was:','What:')}</b> ${what}</p><p><b>${D('Wie:','How:')}</b> ${how}</p></div>${body}${fb}${act}`}
+ <div class="do"><p><b>${D('Was:','What:')}</b> ${what}</p><p><b>${D('Wie:','How:')}</b> ${how}</p></div>${body}${fb}${act?`<div class="row">${act}</div>`:''}`}
 
 // ---- Übersicht ----
 const CHECK='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="OK"><path d="M4 11l4 4 8-10"/></svg>';
@@ -109,14 +115,14 @@ function render(){const f=document.activeElement?.dataset;document.documentEleme
  if(f?.a)document.querySelector(`[data-a="${f.a}"][data-v="${f.v}"]`)?.focus({preventScroll:true})}
 function scene(o){if(!K)homeScene();else if(!topic)World.show({k:'start',mood:'now',still:true});else[()=>sceneWatch(o),()=>show(res().c,o),scenePrac][tab]()}
 const go=()=>{render();scene()};
-function open(cls,id){clearTimeout(wait);K=GI.classes.find(c=>c.id===cls)||null;topic=K?.units.flatMap(u=>u.topics).find(t=>t.id===id)||null;tab=step=lv=nr=slot=0;if(topic){pick=topic.st.slice();slot=0;load()}go()}
+function open(cls,id){clearTimeout(wait);K=GI.classes.find(c=>c.id===cls)||null;topic=K?.units.flatMap(u=>u.topics).find(t=>t.id===id)||null;tab=step=lv=nr=slot=0;if(topic){pick=topic.st.slice();slot=0;round();load()}go()}
 // Jedes Thema hat eine eigene Adresse (#k5-g8), z. B. für einen QR-Code auf dem Arbeitsblatt.
 let wait=0;const nav=(c,v='')=>{clearTimeout(wait);location.hash=c?'k'+c+(v?'-'+v:''):'start';wait=setTimeout(()=>{if((K?.id||'')!==c||(topic?.id||'')!==v)open(c,v)},80)};
 const ACT={
  lang(v){lang=v;render();scene({still:true})},open(v){nav(K.id,v)},menu(){nav(K.id)},home(){nav('')},class(v){nav(v)},
  tab(v){tab=+v;if(tab===0)step=0;go()},step(v){step=+v;go()},again(){scene()},slot(v){slot=+v;render()},opt(v){pick[slot]=+v;go()},
- lv(v){lv=+v;nr=0;load();go()},next(){nr++;load();go()},ans(v){ans=+v;mark3();go()},put(v){put.push(+v);checked=false;go()},unput(v){put.splice(+v,1);checked=false;go()},check(){typed=$('#in')?$('#in').value:typed;if($('#in')&&!typed.trim())return;checked=true;tries++;$('#in')?.blur();mark3();go()}};
-function mark3(){if(good(verdict())&&lv===2&&nr===topic.hard.length-1)done.add(K.id+topic.id)}
+ lv(v){lv=+v;round();load();go()},more(){round();load();go()},next(){nr++;load();go()},ans(v){ans=+v;mark3();go()},put(v){put.push(+v);checked=false;go()},unput(v){put.splice(+v,1);checked=false;go()},check(){typed=$('#in')?$('#in').value:typed;if($('#in')&&!typed.trim())return;checked=true;tries++;$('#in')?.blur();mark3();go()}};
+function mark3(){if(good(verdict())&&lv===2&&nr===set.length-1)done.add(K.id+topic.id)}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled){e.preventDefault();ACT[b.dataset.a](b.dataset.v)}});
 document.addEventListener('submit',e=>{e.preventDefault()});
 document.addEventListener('input',e=>{if(e.target.id==='in'){typed=e.target.value;checked=false}});

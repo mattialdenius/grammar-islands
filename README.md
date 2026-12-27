@@ -9,7 +9,7 @@ Zuerst wählt man die Klasse, dann ein einzelnes Thema. Klassen ohne Inhalte sin
 ## Aufbau eines Themas
 1. **Ansehen** – kurze Erklärung in Schritten, am Ende ein Merksatz fürs Heft
 2. **Testen** – Wörter im Satz austauschen und sofort sehen, ob er passt
-3. **Üben** – je drei Aufgaben in den Stufen leicht, mittel und schwer
+3. **Üben** – je zehn Aufgaben in den Stufen leicht, mittel und schwer, in gemischten Fünferrunden
 
 Die Farbe des Himmels zeigt die Zeit: Türkis = Gegenwart, Rot = Vergangenheit. Grau heißt: passt nicht.
 Im Zug ist jedes Satzglied ein Waggon. Gelb = Wer?, Rosa = Verb (alle Teile), Weiß = Was?, Blau = Wo?, Grün = Wann?, Orange = Endung oder Fragewort.
@@ -30,6 +30,7 @@ Alle Sätze und Aufgaben für Klasse 5 stehen in `js/klasse5.js`. Die Schreibwei
 
 ## Dateien
 - `js/pruefen.js` Auswertung (richtig, Schreibfehler, fast richtig, falsch)
+- `js/klasse5-aufgaben.js` Zusatzaufgaben, eine Zeile je Aufgabe (Schreibweise steht oben in der Datei)
 - `js/app.js` Bedienung · `js/world.js` 3D-Welt · `js/klasse5.js` Inhalte · `css/app.css` Gestaltung
 - `vendor/` three.js (MIT) und Schrift Lexend (OFL), Lizenzen liegen bei
 
