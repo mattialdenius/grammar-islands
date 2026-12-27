@@ -1,1 +1,29 @@
-# grammar-islands
+# Grammar Islands
+
+Interaktive Web-App für Englischgrammatik an der Realschule (M-Niveau, Bildungsplan BW 2016 V2).
+Aktueller Stand: Klasse 5, 17 Themen in 6 Units.
+
+## Aufbau eines Themas
+1. **Ansehen** – kurze Erklärung in Schritten, am Ende ein Merksatz fürs Heft
+2. **Testen** – Wörter im Satz austauschen und sofort sehen, ob er passt
+3. **Üben** – je drei Aufgaben in den Stufen leicht, mittel und schwer
+
+Die Farbe des Himmels zeigt die Zeit: Türkis = Gegenwart, Rot = Vergangenheit. Grau heißt: passt nicht.
+
+## Datenschutz
+Die App speichert nichts (keine Cookies, kein Browser-Speicher) und lädt nichts von fremden Servern.
+Die Content-Security-Policy in `index.html` verhindert, dass die App Daten versendet.
+Der Hoster (GitHub Pages) sieht wie jeder Webserver die IP-Adressen der Besucher.
+
+## Auf GitHub Pages veröffentlichen
+Repository → Settings → Pages → „Deploy from a branch“ → `main` und `/ (root)` → Save.
+
+## Direktlinks
+Jedes Thema hat eine eigene Adresse, z. B. `…/#k5-g8`. Sie eignet sich für QR-Codes auf Arbeitsblättern.
+
+## Inhalte ändern
+Alle Sätze und Aufgaben für Klasse 5 stehen in `js/klasse5.js`. Die Schreibweise ist oben in der Datei erklärt.
+
+## Dateien
+- `js/app.js` Bedienung · `js/world.js` 3D-Welt · `js/klasse5.js` Inhalte · `css/app.css` Gestaltung
+- `vendor/` three.js (MIT) und Schrift Lexend (OFL), Lizenzen liegen bei
