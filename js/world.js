@@ -16,7 +16,7 @@ const cache={},geo=(k,f)=>cache[k]||(cache[k]=f());
 const add=(p,g,m,x=0,y=0,z=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;p.add(o);return o};
 const RB=(w,h,d,ra=.08)=>geo('b'+[w,h,d,ra],()=>new THREE.RoundedBoxGeometry(w,h,d,4,ra)),cyl=(a,b,h,n=28)=>geo('c'+[a,b,h,n],()=>new THREE.CylinderGeometry(a,b,h,n)),ball=a=>geo('s'+a,()=>new THREE.SphereGeometry(a,26,18)),tor=(a,b)=>geo('t'+[a,b],()=>new THREE.TorusGeometry(a,b,12,48));
 const rock=geo('rock',()=>{const g=new THREE.IcosahedronGeometry(1,2),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),h=(Math.sin(Math.round(x*50)*12.9+Math.round(y*50)*78.2+Math.round(z*50)*37.7)*43758.5)%1;p.setXYZ(i,x*(1+h*.1),y>0?0:y*(1.15+h*.35),z*(1+h*.1))}g.computeVertexNormals();return g});
-function island(p,x,rad,c='now',sx=1,trees=true){const g=new THREE.Group(),m={now:[M.grass,M.rock,M.leaf],past:[M.autumn,M.rockA,M.leafA],bad:[M.grey,M.rockG,M.leafG]}[c];g.position.x=x;p.add(g);
+function island(p,x,rad,c='now',sx=1,trees=true){const g=new THREE.Group(),m={now:[M.grass,M.rock,M.leaf],past:[M.autumn,M.rockA,M.leafA],bad:[M.grey,M.rockG,M.leafG],later:[M.ghost,M.ghost,M.ghost]}[c];g.position.x=x;p.add(g);
  const a=add(g,rock,m[1],0,-.16,0);a.scale.set(rad*.97*sx,rad*(sx>1?.7:1),rad*.97);const t=add(g,geo('i'+rad,()=>new THREE.CylinderGeometry(rad,rad*1.02,.2,15)),m[0],0,-.1,0);t.scale.x=sx;
  if(trees)for(const[X,z,s]of[[-.62,-.5,1],[.5,-.66,.72]]){const q=new THREE.Group();add(q,cyl(.045,.06,.3,7),M.brown,0,.15,0);add(q,cyl(.001,.24,.42,7),m[2],0,.45,0);add(q,cyl(.001,.18,.36,7),m[2],0,.68,0);q.position.set(X*rad*sx,0,z*rad);q.scale.setScalar(s*Math.min(1.2,rad*1.15));g.add(q)}
  return g}
@@ -40,7 +40,7 @@ const O={
  boy:person(M.blue,M.brown),girl:person(M.red,M.sun),mum:person(M.lime,M.ink),teacher:person(M.orange,M.steel)};
 function bot(p){const b=new THREE.Group();p.add(b);add(b,RB(.5,.44,.42,.16),M.white,0,.62,0);add(b,RB(.4,.24,.1,.09),M.ink,0,.63,.18);for(const s of[-1,1]){const e=add(b,ball(.045),M.eye,s*.09,.64,.225);e.scale.y=1.5;add(b,ball(.08),M.pink,s*.31,.36,.04)}add(b,RB(.32,.28,.27,.12),M.pink,0,.28,0);add(b,cyl(.015,.015,.18),M.ink,0,.9,0);add(b,ball(.055),M.sun,0,1,0);return b}
 const obj=(p,n,x,y,z,s=1)=>{const g=new THREE.Group();O[n](g);g.position.set(x,y,z);g.scale.setScalar(s);p.add(g);return g};
-for(let i=0;i<12;i++){const g=new THREE.Group(),n=3+i%3;for(let j=0;j<n;j++){const s=add(g,ball(.5),M.cloud,(j-n/2)*.62,Math.sin(j*2+i)*.12,Math.cos(j*3+i)*.2);s.castShadow=s.receiveShadow=false;s.scale.setScalar(.75+((i*7+j*5)%6)/8)}g.position.set(-19+i*3.4,(i%2?2.4:-3.6)+((i*1.9)%2.6),-9-((i*3.7)%7));sc.add(g)}
+const sky=[];for(let i=0;i<12;i++){const g=new THREE.Group(),n=3+i%3;for(let j=0;j<n;j++){const s=add(g,ball(.5),M.cloud,(j-n/2)*.62,Math.sin(j*2+i)*.12,Math.cos(j*3+i)*.2);s.castShadow=s.receiveShadow=false;s.scale.setScalar(.75+((i*7+j*5)%6)/8)}sky.push(g);g.position.set(-19+i*3.4,(i%2?2.4:-3.6)+((i*1.9)%2.6),-9-((i*3.7)%7));sc.add(g)}
 const act=new THREE.Group();sc.add(act);
 let labels=[],S=null,t0=0,run=false,key='',last=null;
 const label=(txt,c,x,y,z,o={})=>{const e=document.createElement('span');e.textContent=txt;e.className=c;box.append(e);const l={e,p:new THREE.Vector3(x,y,z),dy:-50,on:0,...o};labels.push(l);return l};
@@ -94,9 +94,14 @@ function gate(s){const no=s.is==='cant',may=s.is==='neednt';island(act,0,1.1,s.b
  const b=bot(act);label(s.tag,'tag',0,2.45,0,{on:.9});
  return{l:-3.4,r:3.4,y0:-.7,y1:2.4,yaw:.16,el:.3,dur:2.6,pose(t){const u=no?0:ease(t/.6);arm.rotation.x=-u*1.25;const m=no?ease((t-.3)/.9)*1.7:may?0:ease((t-(s.is==='must'?.35:.6))/1.5)*3.6;b.position.set(-2+m,(!no&&!may&&m>0&&m<3.6)?Math.abs(Math.sin(m*4))*.12:0,.15);b.rotation.y=no?(t>1.2?Math.sin(Math.min(t,2.2)*18)*.25*cl(2.2-t):.35):.35}}}
 function start(){[['ball','dog'],['house'],['boy','girl'],['book'],['bike']].forEach(([a,b],i)=>{const g=island(act,(i-2)*2.7,.98,'now');obj(g,a,b?-.35:0,0,.25,.85);if(b)obj(g,b,.42,0,.3,.8)});return{l:-6.4,r:6.4,y0:-1,y1:1.1,yaw:.1,el:.24,dur:0,pose(){}}}
-const KIND={train,past,routine,things,gate,start};
+// ---- Startbildschirm: Jede Insel sitzt genau hinter ihrer Schaltfläche (cells = Mitte und Größe in Pixeln) ----
+function classes(s){const fix=()=>{cam.position.set(0,3.4,15);cam.lookAt(0,0,0);cam.updateMatrixWorld()};size();fix();const w=box.clientWidth,h=box.clientHeight,ppu=h/2/Math.tan(Math.PI/12)/15.4;
+ for(const c of s.cells){const v=new THREE.Vector3(c.x/w*2-1,1-c.y/h*2,.5).unproject(cam).sub(cam.position),k=-cam.position.z/v.z,g=new THREE.Group(),q=Math.min(c.w*.33,c.h*.36)/ppu;g.position.set(cam.position.x+v.x*k,cam.position.y+v.y*k,0);g.scale.setScalar(q);act.add(g);
+  island(g,0,1,c.on?'now':'later',1,c.on);if(c.on)c.o.forEach((o,i)=>obj(g,o,(i-(c.o.length-1)/2)*.8,0,.25,.8))}
+ return{l:0,r:0,y0:0,y1:0,yaw:0,el:0,dur:0,fix,pose(){}}}
+const KIND={classes,train,past,routine,things,gate,start};
 
-function camera(){const w=box.clientWidth,h=box.clientHeight,head=Math.min(60,h*.3),asp=w/h,tan=Math.tan(Math.PI/12),hw=(S.r-S.l)/2+.2,hh=(S.y1-S.y0)/2,free=(h-head)/h,y=S.yaw,
+function camera(){if(S.fix)return S.fix();const w=box.clientWidth,h=box.clientHeight,head=Math.min(60,h*.3),asp=w/h,tan=Math.tan(Math.PI/12),hw=(S.r-S.l)/2+.2,hh=(S.y1-S.y0)/2,free=(h-head)/h,y=S.yaw,
  d=Math.max(hw*Math.cos(y)/(tan*asp)+hw*Math.sin(y)+.7,(hh/free)*1.08/tan+1),cx=(S.l+S.r)/2,cy=(S.y0+S.y1)/2+(head/2/h)*2*tan*d;
  cam.position.set(cx+Math.sin(y)*d*Math.cos(S.el),cy+d*Math.sin(S.el),Math.cos(y)*d*Math.cos(S.el));cam.lookAt(cx,cy,0);cam.updateMatrixWorld()}
 const v3=new THREE.Vector3();
@@ -107,6 +112,6 @@ function frame(t){S.pose(t);r.render(sc,cam);const w=box.clientWidth,h=box.clien
 function size(){const w=box.clientWidth,h=box.clientHeight,k=w+'x'+h;if(w&&h&&k!==key){key=k;r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}return w&&h}
 function loop(){const t=(performance.now()-t0)/1000;if(size()){camera();frame(t)}if(t<S.dur+.1)requestAnimationFrame(loop);else run=false}
 const ro=new ResizeObserver(()=>{if(S&&!run&&size()){camera();frame(99)}});ro.observe(box);
-return{ok:true,busy:()=>run,show(s){last=S;labels.forEach(l=>l.e.remove());labels=[];act.clear();mood(s.bad?'bad':s.mood);S=KIND[s.k](s);
+return{ok:true,busy:()=>run,show(s){last=S;labels.forEach(l=>l.e.remove());labels=[];act.clear();mood(s.bad?'bad':s.mood);S=KIND[s.k](s);sky.forEach(g=>g.visible=s.k!=='classes');
  t0=performance.now()-(calm||s.still?99e3:0);if(calm||s.still){if(size()){camera();frame(99)}}else if(!run){run=true;loop()}}}
 })();

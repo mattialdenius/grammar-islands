@@ -1,7 +1,8 @@
 // Bedienung. Es wird nichts gespeichert und nichts gesendet: Der Stand lebt nur in diesem Tab.
 {
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
-const K=GI.classes[0],ALL=K.units.flatMap(u=>u.topics.map(t=>Object.assign(t,{unit:u.n})));
+// Neue Klasse: Datei js/klasse6.js anlegen und in index.html einbinden. Sie erscheint dann automatisch.
+const YEARS=['5','6','7','8','9','10'];let K=null;
 let lang='de',topic=null,tab=0,step=0,slot=0,pick=[],lv=0,nr=0,ans=null,typed='',tiles=[],put=[],checked=false,tries=0,done=new Set();
 const L=p=>Array.isArray(p)?p[lang==='de'?0:1]:p,D=(de,en)=>lang==='de'?de:en;
 const LV=['easy','mid','hard'];
@@ -92,30 +93,36 @@ function practise(){const q=task(),V=verdict(),v=V?good(V):null,set=topic[LV[lv]
 
 // ---- Übersicht ----
 const CHECK='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="OK"><path d="M4 11l4 4 8-10"/></svg>';
-const menu=()=>K.units.map(u=>`<section class="unit"><h2>Unit ${u.n}</h2>${u.topics.map(t=>btn(t.mood||'','open',t.id,`<span>${rich(L(t.t))}</span>${done.has(t.id)?CHECK:''}`)).join('')}</section>`).join('');
+const menu=()=>K.units.map(u=>`<section class="unit"><h2>Unit ${u.n}</h2>${u.topics.map(t=>btn(t.mood||'','open',t.id,`<span>${rich(L(t.t))}</span>${done.has(K.id+t.id)?CHECK:''}`)).join('')}</section>`).join('');
+
+// ---- Startbildschirm ----
+const home=()=>YEARS.map(y=>{const c=GI.classes.find(c=>c.id===y);return btn('year','class',y,`<span>${D('Klasse','Class')} ${y}</span>${c?'':`<small>${D('kommt später','coming later')}</small>`}`,c?'':'disabled')}).join('');
+function homeScene(o){const s=$('#stage').getBoundingClientRect();World.show({k:'classes',mood:'now',still:true,cells:[...document.querySelectorAll('.year')].map(b=>{const r=b.getBoundingClientRect(),c=GI.classes.find(c=>c.id===b.dataset.v);return{x:r.left-s.left+r.width/2,y:r.top-s.top+r.height*.42,w:r.width,h:r.height,on:!!c,o:c?.o||[]}})});$('#stage').setAttribute('aria-label',D('Schwebende Inseln','Floating islands'))}
 
 const VIEW=[watch,tryIt,practise];
-function render(){const f=document.activeElement?.dataset;document.documentElement.lang=lang;document.body.className=(topic?'':'menu')+(document.body.classList.contains('kb')?' kb':'');
+function render(){const f=document.activeElement?.dataset;document.documentElement.lang=lang;document.body.className=(topic?'':K?'menu':'start')+(document.body.classList.contains('kb')?' kb':'');
  const lg=`<div class="cap lang" role="group" aria-label="Sprache / Language">${['de','en'].map(l=>btn('','lang',l,l.toUpperCase(),`aria-pressed="${lang===l}" aria-label="${l==='de'?'Deutsch':'English'}"`)).join('')}</div>`;
  $('#head').className=topic?'t':'';
  $('#head').innerHTML=topic?`<div class="cap">${btn('','menu','',D('Themen','Topics'))}</div><h1>${rich(L(topic.t))}</h1><nav class="cap tabs" role="tablist">${[D('Ansehen','Watch'),D('Testen','Try it'),D('Üben','Practise')].map((x,i)=>btn('','tab',i,x,`role="tab" aria-selected="${tab===i}"`)).join('')}</nav>${lg}`
-  :`<img src="icon.png" alt="" width="54" height="54"><h1>Grammar Islands · ${L(K.name)}</h1>${lg}`;
- $('#panel').innerHTML=topic?VIEW[tab]():menu();
+  :K?`<div class="cap">${btn('','home','',D('Klassen','Classes'))}</div><h1>${L(K.name)}: ${D('Wähle ein Thema','Choose a topic')}</h1>${lg}`:`<img src="icon.png" alt="Grammar Islands" width="76" height="76"><h1>${D('In welcher Klasse bist du?','Which class are you in?')}</h1>${lg}`;
+ $('#panel').innerHTML=topic?VIEW[tab]():K?menu():home();
  if(f?.a)document.querySelector(`[data-a="${f.a}"][data-v="${f.v}"]`)?.focus({preventScroll:true})}
-function scene(o){if(!topic)World.show({k:'start',mood:'now',still:true});else[()=>sceneWatch(o),()=>show(res().c,o),scenePrac][tab]()}
+function scene(o){if(!K)homeScene();else if(!topic)World.show({k:'start',mood:'now',still:true});else[()=>sceneWatch(o),()=>show(res().c,o),scenePrac][tab]()}
 const go=()=>{render();scene()};
-function open(id){topic=ALL.find(t=>t.id===id)||null;tab=step=lv=nr=slot=0;if(topic){pick=topic.st.slice();slot=0;load()}go()}
+function open(cls,id){clearTimeout(wait);K=GI.classes.find(c=>c.id===cls)||null;topic=K?.units.flatMap(u=>u.topics).find(t=>t.id===id)||null;tab=step=lv=nr=slot=0;if(topic){pick=topic.st.slice();slot=0;load()}go()}
 // Jedes Thema hat eine eigene Adresse (#k5-g8), z. B. für einen QR-Code auf dem Arbeitsblatt.
-const nav=v=>{location.hash='k'+K.id+(v?'-'+v:'');setTimeout(()=>{if((topic?.id||'')!==v)open(v)},80)};
+let wait=0;const nav=(c,v='')=>{clearTimeout(wait);location.hash=c?'k'+c+(v?'-'+v:''):'start';wait=setTimeout(()=>{if((K?.id||'')!==c||(topic?.id||'')!==v)open(c,v)},80)};
 const ACT={
- lang(v){lang=v;render();scene({still:true})},open(v){nav(v)},menu(){nav('')},
+ lang(v){lang=v;render();scene({still:true})},open(v){nav(K.id,v)},menu(){nav(K.id)},home(){nav('')},class(v){nav(v)},
  tab(v){tab=+v;if(tab===0)step=0;go()},step(v){step=+v;go()},again(){scene()},slot(v){slot=+v;render()},opt(v){pick[slot]=+v;go()},
  lv(v){lv=+v;nr=0;load();go()},next(){nr++;load();go()},ans(v){ans=+v;mark3();go()},put(v){put.push(+v);checked=false;go()},unput(v){put.splice(+v,1);checked=false;go()},check(){typed=$('#in')?$('#in').value:typed;if($('#in')&&!typed.trim())return;checked=true;tries++;$('#in')?.blur();mark3();go()}};
-function mark3(){if(good(verdict())&&lv===2&&nr===topic.hard.length-1)done.add(topic.id)}
+function mark3(){if(good(verdict())&&lv===2&&nr===topic.hard.length-1)done.add(K.id+topic.id)}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled){e.preventDefault();ACT[b.dataset.a](b.dataset.v)}});
 document.addEventListener('submit',e=>{e.preventDefault()});
 document.addEventListener('input',e=>{if(e.target.id==='in'){typed=e.target.value;checked=false}});
-const route=()=>{const m=/^#k(\d+)-(g\d+)$/.exec(location.hash);open(m&&m[1]===K.id?m[2]:'')};
+const route=()=>{const m=/^#k(\d+)(?:-(g\d+))?$/.exec(location.hash);open(m?m[1]:'',m?.[2]||'')};
+// Beim Drehen des iPads die Inseln neu hinter die Schaltflächen setzen
+let turn=0;const ro=new ResizeObserver(()=>{clearTimeout(turn);turn=setTimeout(()=>{if(!K)homeScene()},60)});ro.observe($('#stage'));
 addEventListener('hashchange',route);
 
 // ---- Kein Zoom: Zwei-Finger-Geste und Doppeltipp ----

@@ -71,3 +71,14 @@ input{font:inherit;font-size:20px;color:var(--ink);background:#fff;border:0;bord
 @media(max-width:600px){#panel{overflow-y:auto;padding-inline:14px;max-height:62dvh}#panel *{touch-action:pan-y}.menu #panel{max-height:none;flex:1 1 auto;grid-template-columns:minmax(0,1fr)}.menu #stage{flex:none}.sent{font-size:25px}.rule{grid-template-columns:minmax(0,1fr)}header .cap button{padding:0 12px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 .big:disabled[aria-pressed=true]{opacity:1}
+/* Startbildschirm: eine Insel je Klasse, die ganze Fläche ist antippbar */
+.start #stage{position:absolute;inset:0;margin:0}
+.start #panel{flex:1 1 0;min-height:0;max-width:1180px;display:grid;grid-template:repeat(2,minmax(0,1fr))/repeat(3,minmax(0,1fr));gap:4px 14px;padding:0 20px 16px;align-items:stretch}
+.start h1{font-size:27px}
+.start header img{border-radius:18px}
+.year{background:none;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;padding:0 0 10px;border-radius:26px}
+.year span{background:var(--sun);color:var(--ink);font-weight:700;font-size:22px;border-radius:99px;padding:8px 26px;box-shadow:0 4px 0 #0003}
+.year:disabled{opacity:1}.year:disabled span{background:#17131fa6;color:#fff;box-shadow:none;font-weight:600;font-size:19px;padding:6px 20px}
+.year small{font-size:14px;background:#17131fa6;border-radius:99px;padding:2px 12px}
+@media(orientation:portrait) and (max-width:900px){.start #panel{grid-template:repeat(3,minmax(0,1fr))/repeat(2,minmax(0,1fr));min-height:0}}
+@media(max-width:600px){.start #panel{max-height:none;overflow:visible}.start h1{font-size:20px}.year span{font-size:18px;padding:6px 18px}}

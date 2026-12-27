@@ -17,7 +17,7 @@ const pst=(o,when,tag)=>({k:'past',o,when,now:NOW,tag:tag||['vorbei','finished']
 const third=w=>/^(She|He|It|My friend)$/.test(w);
 
 window.GI=window.GI||{classes:[]};
-GI.classes.push({id:'5',name:['Klasse 5','Class 5'],units:[
+GI.classes.push({id:'5',name:['Klasse 5','Class 5'],o:['boy','dog'],units:[
 {n:1,topics:[
  {id:'g1',form:'poss',t:['*’s*: Wem gehört etwas?','’s: Who has got it?'],
   watch:[
