@@ -56,7 +56,7 @@ function load(){tries=0;ans=null;typed='';checked=false;put=[];tiles=[];const q=
  // feste Mischung, nie die Lösung
  const n=tiles.length,o=tiles.slice();tiles=o.map((_,i)=>o[(i*(n%2?2:3)+1+nr)%n]);if(new Set(tiles).size<n)tiles=o.slice().reverse()}}
 // null = noch keine Antwort, sonst {r:'ok'|'typo'|'part'|'no', why, best}
-function verdict(){const q=task();if(q.o){if(ans==null)return null;if(ans===q.i)return{r:'ok',best:q.o[q.i]};if(q.full)return{r:'no'};const v=check(q.o[ans],[q.o[q.i]],q.b,topic.form);return v.r==='typo'?{...v,r:'part',why:topic.form||v.why}:v.r==='part'?v:{r:'no'}}
+function verdict(){const q=task();if(q.o){if(ans==null)return null;if(ans===q.i)return{r:'ok',best:q.o[q.i]};if(q.full)return{r:'no'};const v=check(q.o[ans],[q.o[q.i]],q.b,topic.form);return v.r==='typo'&&topic.form==='plural'&&q.b?{...v,r:'part',why:'plural'}:v.r==='part'?v:{r:'no'}}
  if(!checked)return null;
  if(q.w){const s=norm(put.map(i=>tiles[i].w).join(' ')),k=norm(parse(q.w).filter(k=>k.r!=='e').map(k=>k.w).join(' '));return{r:s===k||alts(q).some(a=>norm(a)===s)?'ok':'no'}}
  const post=cut(q).post,base=/^\((?:not )?([a-z ]+)\)$/.exec(post)?.[1]||'';return check(typed,q.a,topic.form==='poss'||/[A-Z]/.test(post)?post.replace(/[()]/g,''):base,topic.form)}
